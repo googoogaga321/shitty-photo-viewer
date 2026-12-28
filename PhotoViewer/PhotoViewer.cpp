@@ -301,6 +301,10 @@ void UpdateMenu(HWND hwnd) {
 		EnableMenuItem(hFile, ID_RELOAD_MEDIA, MF_ENABLED);
 	}
 
+	AppendMenuW(hFilter, MF_STRING | (g_app.filterPhoto ? MF_CHECKED : MF_UNCHECKED), ID_FILTER_TYPE_PHOTO, L"&Photo");
+	AppendMenuW(hFilter, MF_STRING | (g_app.filterVideo ? MF_CHECKED : MF_UNCHECKED), ID_FILTER_TYPE_VIDEO, L"&Video");
+	AppendMenuW(hFilter, MF_STRING | (g_app.filterAudio ? MF_CHECKED : MF_UNCHECKED), ID_FILTER_TYPE_AUDIO, L"&Audio");
+
 
 	AppendMenuW(hFile, MF_SEPARATOR, 0, nullptr);
 	AppendMenuW(hFile, MF_STRING, ID_ZOOM_RESET, L"&Reset Zoom");
@@ -314,12 +318,13 @@ void UpdateMenu(HWND hwnd) {
 		EnableMenuItem(hFile, ID_ZOOM_RESET, MF_DISABLED);
 		EnableMenuItem(hFile, ID_COPY, MF_DISABLED);
 	}
-	
+
 
 	AppendMenuW(hFile, MF_SEPARATOR, 0, nullptr);
 	AppendMenuW(hFile, MF_STRING, ID_ABOUT_WINDOW, L"&About");
 
 	AppendMenuW(hMenu, MF_POPUP, (UINT_PTR)hFile, L"&File");
+	AppendMenuW(hMenu, MF_POPUP, (UINT_PTR)hFilter, L"&Filter");
 
 
 	SetMenu(hwnd, hMenu);
@@ -640,7 +645,18 @@ void CopyToClipboard(HWND hwnd)
 	}
 }
 
-
+bool IsMediaTypeEnabled(MediaType type) {
+	switch (type) {
+	case MediaType::Image:
+		return g_app.filterPhoto;
+	case MediaType::Video:
+		return g_app.filterVideo;
+	case MediaType::Audio:
+		return g_app.filterAudio;
+	default:
+		return false;
+	}
+}
 
 void NavigateMedia(HWND hwnd, bool forward) {
 	if (g_app.currentDirectory.empty()) return;
@@ -655,13 +671,20 @@ void NavigateMedia(HWND hwnd, bool forward) {
 	do {
 		if (!(fd.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY)) {
 			if (GetMediaType(fd.cFileName) != MediaType::None) {
+				if (!IsMediaTypeEnabled(GetMediaType(fd.cFileName))) {
+					continue;
+				}
 				localFiles.push_back(g_app.currentDirectory + L"\\" + fd.cFileName);
 			}
 		}
+
 	} while (FindNextFileW(hFind, &fd));
 	FindClose(hFind);
 
-	if (localFiles.empty()) return;
+	if (localFiles.empty()) {
+		MessageBoxW(hwnd, L"No more media files.", L"Info", MB_ICONINFORMATION);
+		return;
+	}
 
 	std::sort(localFiles.begin(), localFiles.end());
 
@@ -1020,7 +1043,7 @@ LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam) {
 	case WM_RBUTTONDOWN: {
 		if (g_app.currentType != MediaType::Image) break;
 		g_app.isRButtonDown = true;
-
+		SetCursor(LoadCursor(nullptr, IDC_CROSS));
 		SetCapture(hwnd);
 
 		g_app.dragStart.x = GET_X_LPARAM(lParam);
