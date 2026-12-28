@@ -1,0 +1,10 @@
+<Solution>
+  <Configurations>
+    <BuildType Name="Best" />
+    <BuildType Name="Debug" />
+    <BuildType Name="Release" />
+    <Platform Name="x64" />
+    <Platform Name="x86" />
+  </Configurations>
+  <Project Path="PhotoViewer/PhotoViewer.vcxproj" Id="35e2815f-a0b1-47b3-89e4-55498e2c5bef" />
+</Solution>
